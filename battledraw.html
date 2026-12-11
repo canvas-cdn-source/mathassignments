@@ -3,53 +3,86 @@
 <head>
 
 <script>
-/* SRCDOC / IFRAME / FILE offline bootstrap for Battle Draw — runs first */
+/* Battle Draw embed bootstrap — works under srcdoc, file://, and jsDelivr */
 (function () {
   "use strict";
-  var TARGET_PATH = "/battle-draw/";
-  var TARGET_HREF = "https://neal.fun/battle-draw/";
+  var ROUTE = "/battle-draw/";
+  var FAKE_ORIGIN = "https://neal.fun";
+  var FAKE_HREF = FAKE_ORIGIN + ROUTE;
 
-  // --- Force route for Nuxt under about:srcdoc / null origin ---
-  try {
-    var loc = window.location;
-    // Try replaceState (works in many srcdoc cases)
-    try { history.replaceState(null, "Battle Draw", TARGET_PATH); } catch (e) {}
-    // Hard override pathname / href that Nuxt reads
-    try {
-      Object.defineProperty(loc, "pathname", { configurable: true, get: function () { return TARGET_PATH; } });
-    } catch (e) {}
-    try {
-      Object.defineProperty(loc, "href", { configurable: true, get: function () { return TARGET_HREF; } });
-    } catch (e) {}
-    try {
-      Object.defineProperty(loc, "origin", { configurable: true, get: function () { return "https://neal.fun"; } });
-    } catch (e) {}
-  } catch (e) {}
+  // Detect embed contexts where changing the real URL is harmful
+  var href = "";
+  try { href = String(location.href || ""); } catch (e) {}
+  var isSrcdoc = href === "about:srcdoc" || href.indexOf("about:") === 0;
+  var isFile = href.indexOf("file:") === 0;
+  var isJsDelivr = href.indexOf("jsdelivr.net") !== -1 || href.indexOf("cdn.jsdelivr") !== -1;
+  var isForeign = isSrcdoc || isFile || isJsDelivr || (function () {
+    try { return location.origin !== FAKE_ORIGIN && location.protocol !== "https:"; } catch (e) { return true; }
+  })();
 
-  // Make new URL() resolve relative paths as if we were on neal.fun
-  // (critical for the offline rewrite() that does new URL(node.src, location.href))
+  // 1) NEVER call history.replaceState with /battle-draw/ on foreign hosts
+  //    (that produces https://cdn.jsdelivr.net/battle-draw/ or .../srcdoc)
+
+  // 2) Override the properties Nuxt actually reads
+  function forcePath() {
+    try {
+      Object.defineProperty(window.location, "pathname", {
+        configurable: true,
+        get: function () { return ROUTE; }
+      });
+    } catch (e) {}
+    try {
+      Object.defineProperty(window.location, "href", {
+        configurable: true,
+        get: function () { return FAKE_HREF; }
+      });
+    } catch (e) {}
+    try {
+      Object.defineProperty(window.location, "origin", {
+        configurable: true,
+        get: function () { return FAKE_ORIGIN; }
+      });
+    } catch (e) {}
+    try {
+      Object.defineProperty(window.location, "host", {
+        configurable: true,
+        get: function () { return "neal.fun"; }
+      });
+    } catch (e) {}
+    try {
+      Object.defineProperty(window.location, "hostname", {
+        configurable: true,
+        get: function () { return "neal.fun"; }
+      });
+    } catch (e) {}
+  }
+  forcePath();
+
+  // 3) Make URL resolution pretend we live on neal.fun (needed by offline rewriter)
   try {
     var NativeURL = window.URL;
-    window.URL = function (url, base) {
-      if (typeof base === "string" && (base === "about:srcdoc" || base.indexOf("about:") === 0 || base === "null")) {
-        base = TARGET_HREF;
+    function PatchedURL(url, base) {
+      var b = base;
+      if (b == null || b === "about:srcdoc" || (typeof b === "string" && b.indexOf("about:") === 0)) {
+        b = FAKE_HREF;
       }
-      if (base == null && (location.protocol === "about:" || location.href === "about:srcdoc")) {
-        base = TARGET_HREF;
+      if (typeof b === "string" && (b.indexOf("jsdelivr.net") !== -1 || b.indexOf("file:") === 0)) {
+        b = FAKE_HREF;
       }
-      return new NativeURL(url, base || TARGET_HREF);
-    };
-    window.URL.createObjectURL = NativeURL.createObjectURL.bind(NativeURL);
-    window.URL.revokeObjectURL = NativeURL.revokeObjectURL.bind(NativeURL);
-    window.URL.prototype = NativeURL.prototype;
-  } catch (e) { console.warn("URL patch failed", e); }
+      return new NativeURL(url, b || FAKE_HREF);
+    }
+    PatchedURL.createObjectURL = NativeURL.createObjectURL.bind(NativeURL);
+    PatchedURL.revokeObjectURL = NativeURL.revokeObjectURL.bind(NativeURL);
+    PatchedURL.prototype = NativeURL.prototype;
+    window.URL = PatchedURL;
+  } catch (e) {}
 
-  // Stub analytics early
+  // 4) Stub analytics
   window.adsbygoogle = window.adsbygoogle || [];
   window.adsbygoogle.push = function () {};
   window.plausible = function () {};
 
-  // Block residual external script injection
+  // 5) Block residual external scripts
   var BLOCK = /plausible|adsbygoogle|googlesyndication|doubleclick|intergient|sentry\.browser|bugsink|pagead2/i;
   var oc = document.createElement.bind(document);
   document.createElement = function (tag, o) {
@@ -63,6 +96,14 @@
     }
     return el;
   };
+
+  // 6) Help Nuxt: expose a stable path some builds read from history.state
+  try {
+    if (isForeign && window.history && history.replaceState) {
+      // Keep the *real* URL unchanged; only put the route in state
+      history.replaceState({ __bdRoute: ROUTE }, document.title || "Battle Draw");
+    }
+  } catch (e) {}
 })();
 </script>
 
@@ -160,7 +201,7 @@ window.__STATIC={"/_nuxt/static/1796836700/manifest.js":"__NUXT_JSONP__(\"manife
   function rewrite(node) {
     if (!node || node.tagName !== "SCRIPT" || !node.src) return;
     var path = "";
-    try { path = new URL(node.src, (location.protocol === "about:" || location.href === "about:srcdoc") ? "https://neal.fun/battle-draw/" : location.href).pathname; } catch (e) { return; }
+    try { path = new URL(node.src, "https://neal.fun/battle-draw/").pathname; } catch (e) { return; }
     if (path.indexOf("/_nuxt/static/") === 0) {
       var text = STATIC[path];
       if (!text) {
