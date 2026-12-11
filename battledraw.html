@@ -3,12 +3,12 @@
 <head>
 
 <script>
-
+/* Fully offline Battle Draw for file:// and about:srcdoc */
 (function () {
   "use strict";
   var TARGET = "/battle-draw/";
 
-
+  // ---- 1. Route forcing (must be first) ----
   try {
     if (window.history && history.replaceState) {
       history.replaceState(null, document.title || "Battle Draw", TARGET);
@@ -21,7 +21,7 @@
     });
   } catch (e) {}
 
-
+  // ---- 2. Block ALL external network for analytics / ads / error reporting ----
   var BLOCK = /plausible\.neal\.fun|adsbygoogle|googlesyndication|doubleclick|googleadservices|intergient|pagead2|sentry\.browser|bugsink\.neal\.fun|cdn\.intergient|challenges\.cloudflare/i;
 
   // Intercept createElement("script")
