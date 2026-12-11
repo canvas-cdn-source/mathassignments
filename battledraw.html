@@ -3,110 +3,66 @@
 <head>
 
 <script>
-/* Fully offline Battle Draw for file:// and about:srcdoc */
+/* SRCDOC / IFRAME / FILE offline bootstrap for Battle Draw — runs first */
 (function () {
   "use strict";
-  var TARGET = "/battle-draw/";
+  var TARGET_PATH = "/battle-draw/";
+  var TARGET_HREF = "https://neal.fun/battle-draw/";
 
-  // ---- 1. Route forcing (must be first) ----
+  // --- Force route for Nuxt under about:srcdoc / null origin ---
   try {
-    if (window.history && history.replaceState) {
-      history.replaceState(null, document.title || "Battle Draw", TARGET);
-    }
+    var loc = window.location;
+    // Try replaceState (works in many srcdoc cases)
+    try { history.replaceState(null, "Battle Draw", TARGET_PATH); } catch (e) {}
+    // Hard override pathname / href that Nuxt reads
+    try {
+      Object.defineProperty(loc, "pathname", { configurable: true, get: function () { return TARGET_PATH; } });
+    } catch (e) {}
+    try {
+      Object.defineProperty(loc, "href", { configurable: true, get: function () { return TARGET_HREF; } });
+    } catch (e) {}
+    try {
+      Object.defineProperty(loc, "origin", { configurable: true, get: function () { return "https://neal.fun"; } });
+    } catch (e) {}
   } catch (e) {}
+
+  // Make new URL() resolve relative paths as if we were on neal.fun
+  // (critical for the offline rewrite() that does new URL(node.src, location.href))
   try {
-    Object.defineProperty(window.location, "pathname", {
-      configurable: true,
-      get: function () { return TARGET; }
-    });
-  } catch (e) {}
+    var NativeURL = window.URL;
+    window.URL = function (url, base) {
+      if (typeof base === "string" && (base === "about:srcdoc" || base.indexOf("about:") === 0 || base === "null")) {
+        base = TARGET_HREF;
+      }
+      if (base == null && (location.protocol === "about:" || location.href === "about:srcdoc")) {
+        base = TARGET_HREF;
+      }
+      return new NativeURL(url, base || TARGET_HREF);
+    };
+    window.URL.createObjectURL = NativeURL.createObjectURL.bind(NativeURL);
+    window.URL.revokeObjectURL = NativeURL.revokeObjectURL.bind(NativeURL);
+    window.URL.prototype = NativeURL.prototype;
+  } catch (e) { console.warn("URL patch failed", e); }
 
-  // ---- 2. Block ALL external network for analytics / ads / error reporting ----
-  var BLOCK = /plausible\.neal\.fun|adsbygoogle|googlesyndication|doubleclick|googleadservices|intergient|pagead2|sentry\.browser|bugsink\.neal\.fun|cdn\.intergient|challenges\.cloudflare/i;
+  // Stub analytics early
+  window.adsbygoogle = window.adsbygoogle || [];
+  window.adsbygoogle.push = function () {};
+  window.plausible = function () {};
 
-  // Intercept createElement("script")
-  var origCreate = document.createElement.bind(document);
-  document.createElement = function (tag, opts) {
-    var el = origCreate(tag, opts);
+  // Block residual external script injection
+  var BLOCK = /plausible|adsbygoogle|googlesyndication|doubleclick|intergient|sentry\.browser|bugsink|pagead2/i;
+  var oc = document.createElement.bind(document);
+  document.createElement = function (tag, o) {
+    var el = oc(tag, o);
     if (String(tag).toLowerCase() === "script") {
-      var realSet = el.setAttribute.bind(el);
+      var sa = el.setAttribute.bind(el);
       el.setAttribute = function (n, v) {
-        if (String(n).toLowerCase() === "src" && BLOCK.test(String(v))) {
-          console.log("[offline] blocked script:", v);
-          return el;
-        }
-        return realSet(n, v);
+        if (String(n).toLowerCase() === "src" && BLOCK.test(String(v))) return el;
+        return sa(n, v);
       };
-      try {
-        Object.defineProperty(el, "src", {
-          configurable: true,
-          enumerable: true,
-          set: function (v) {
-            if (BLOCK.test(String(v))) {
-              console.log("[offline] blocked script src:", v);
-              return;
-            }
-            realSet("src", v);
-          },
-          get: function () { return el.getAttribute("src"); }
-        });
-      } catch (e) {}
     }
     return el;
   };
-
-  // Also intercept appendChild / insertBefore in case script is created then appended with src already set
-  function guardAppend(orig) {
-    return function (node) {
-      if (node && node.tagName === "SCRIPT" && node.src && BLOCK.test(node.src)) {
-        console.log("[offline] blocked append of:", node.src);
-        return node;
-      }
-      return orig.apply(this, arguments);
-    };
-  }
-  try {
-    Element.prototype.appendChild = guardAppend(Element.prototype.appendChild);
-    Element.prototype.insertBefore = guardAppend(Element.prototype.insertBefore);
-    Node.prototype.appendChild = guardAppend(Node.prototype.appendChild);
-  } catch (e) {}
-
-  // Stub the globals the plugins expect
-  window.adsbygoogle = window.adsbygoogle || [];
-  window.adsbygoogle.push = function () {};
-  window.plausible = function () {}; // no-op
-
-  // ---- 3. Neutralize the inline plausible injector by overwriting the src string it uses ----
-  // (the createElement interceptor already catches it, this is belt-and-suspenders)
-
-  // ---- 4. Quiet network errors so they do not spam console or break the app ----
-  window.addEventListener("error", function (ev) {
-    if (ev && ev.target && ev.target.tagName === "SCRIPT" && BLOCK.test(ev.target.src || "")) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      return true;
-    }
-  }, true);
-  window.addEventListener("unhandledrejection", function (ev) {
-    var r = ev.reason;
-    var msg = (r && (r.message || r.toString && r.toString()) || String(r) || "");
-    if (BLOCK.test(msg) || /Failed to load|net::|Load failed|NetworkError|fetch/i.test(msg)) {
-      ev.preventDefault();
-    }
-  });
-
-  // ---- 5. Optional: short-circuit fetch for blocked hosts (in case something still calls it) ----
-  if (window.fetch) {
-    var realFetch = window.fetch.bind(window);
-    window.fetch = function (input, init) {
-      var url = (typeof input === "string") ? input : (input && input.url) || "";
-      if (BLOCK.test(url)) {
-        console.log("[offline] blocked fetch:", url);
-        return Promise.reject(new TypeError("Blocked offline: " + url));
-      }
-      return realFetch(input, init);
-    };
-  }
 })();
 </script>
 
@@ -204,7 +160,7 @@ window.__STATIC={"/_nuxt/static/1796836700/manifest.js":"__NUXT_JSONP__(\"manife
   function rewrite(node) {
     if (!node || node.tagName !== "SCRIPT" || !node.src) return;
     var path = "";
-    try { path = new URL(node.src, location.href).pathname; } catch (e) { return; }
+    try { path = new URL(node.src, (location.protocol === "about:" || location.href === "about:srcdoc") ? "https://neal.fun/battle-draw/" : location.href).pathname; } catch (e) { return; }
     if (path.indexOf("/_nuxt/static/") === 0) {
       var text = STATIC[path];
       if (!text) {
