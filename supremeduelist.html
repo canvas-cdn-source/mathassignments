@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <title>Supreme Duelist</title>
+
   <base href="https://cdn.jsdelivr.net/gh/greeniYT/stickywicky@main/">
-  <link rel="stylesheet" href="TemplateData/style.css">
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/greeniYT/stickywicky@main/TemplateData/style.css">
+
   <style>
     html, body {
       width: 100%; height: 100%; margin: 0; padding: 0;
@@ -41,22 +44,60 @@
       white-space: pre-wrap; overflow-wrap: anywhere;
     }
   </style>
+
+  <script>
+    // Critical for srcdoc: Unity loader does
+    //   new URL(streamingAssetsUrl, document.URL)
+    // and document.URL === "about:srcdoc" which is invalid.
+    try {
+      Object.defineProperty(document, "URL", {
+        configurable: true,
+        get: function () {
+          return document.baseURI || "https://cdn.jsdelivr.net/gh/greeniYT/stickywicky@main/";
+        }
+      });
+    } catch (e) {
+      console.warn("Could not patch document.URL", e);
+    }
+
+    try {
+      if (window.location && window.location.protocol === "about:") {
+        Object.defineProperty(window, "location", {
+          configurable: true,
+          value: {
+            href: document.baseURI,
+            origin: "https://cdn.jsdelivr.net",
+            protocol: "https:",
+            host: "cdn.jsdelivr.net",
+            hostname: "cdn.jsdelivr.net",
+            pathname: "/gh/greeniYT/stickywicky@main/",
+            search: "",
+            hash: ""
+          }
+        });
+      }
+    } catch (e) {}
+  </script>
 </head>
+
 <body>
   <div id="unity-container">
     <canvas id="unity-canvas" tabindex="-1" aria-label="Supreme Duelist game"></canvas>
     <div id="unity-loading-bar">
       <div id="unity-loading-text">Loading Supreme Duelist…</div>
-      <div id="unity-progress-bar-empty"><div id="unity-progress-bar-full"></div></div>
+      <div id="unity-progress-bar-empty">
+        <div id="unity-progress-bar-full"></div>
+      </div>
     </div>
     <div id="unity-error" role="alert"></div>
   </div>
 
-  <!-- Load the Playables SDK before the Unity build, as the game expects ytgame. -->
-  <script src="https://www.youtube.com/game_api/v1"></script>
   <script>
     (() => {
       "use strict";
+
+      const BASE = "https://cdn.jsdelivr.net/gh/greeniYT/stickywicky@main/";
+      const STREAMING = "https://cdn.jsdelivr.net/gh/greeniYT/stickywicky@9f5aa0e5dc4708a05d72ef330699421a58f841eb/StreamingAssets/";
 
       const canvas = document.getElementById("unity-canvas");
       const loadingBar = document.getElementById("unity-loading-bar");
@@ -64,14 +105,11 @@
       const loadingText = document.getElementById("unity-loading-text");
       const errorBox = document.getElementById("unity-error");
 
-      const buildUrl = new URL("Build/", document.baseURI).href;
       const config = {
-        dataUrl: buildUrl + "YTPlayables.data.gz",
-        frameworkUrl: buildUrl + "YTPlayables.framework.js.gz",
-        codeUrl: buildUrl + "YTPlayables.wasm.gz",
-        streamingAssetsUrl: new URL(
-          "https://cdn.jsdelivr.net/gh/greeniYT/stickywicky@9f5aa0e5dc4708a05d72ef330699421a58f841eb/StreamingAssets/"
-        ).href,
+        dataUrl: BASE + "Build/YTPlayables.data.gz",
+        frameworkUrl: BASE + "Build/YTPlayables.framework.js.gz",
+        codeUrl: BASE + "Build/YTPlayables.wasm.gz",
+        streamingAssetsUrl: STREAMING,
         companyName: "Neron's Brother",
         productName: "Supreme Duelist",
         productVersion: "1.0.16.0002",
@@ -85,9 +123,8 @@
         errorBox.style.display = "block";
       }
 
+      // YouTube Playables stubs (safe when opened outside YouTube / in srcdoc)
       function setupPlayablesCompatibility() {
-        // The game build expects these callbacks. Keep real SDK behavior when
-        // available, but provide safe browser fallbacks when opened outside YouTube.
         if (!window.ytgame) window.ytgame = {};
         const yt = window.ytgame;
 
@@ -138,8 +175,7 @@
         }
       }
 
-      // The Unity build uses Web Audio. Do not replace AudioContext methods;
-      // unlock/resume audio on the first real user gesture instead.
+      // Unlock Web Audio on first user gesture
       function unlockAudio() {
         try {
           const contexts = [];
@@ -158,8 +194,7 @@
       });
 
       async function fetchAndGunzip(url, mimeType) {
-        // jsDelivr may treat a .gz suffix specially. Request the same stored
-        // gzip object with the alternate .gzip suffix used by this asset host.
+        // jsDelivr sometimes needs the .gzip alternate suffix
         const rawUrl = url.endsWith(".gz") ? url + "ip" : url;
         const response = await fetch(rawUrl, { cache: "force-cache" });
         if (!response.ok) {
@@ -169,7 +204,9 @@
           throw new Error("This browser does not support gzip decompression (DecompressionStream).");
         }
         const stream = response.body.pipeThrough(new DecompressionStream("gzip"));
-        const blob = await new Response(stream, { headers: { "Content-Type": mimeType } }).blob();
+        const blob = await new Response(stream, {
+          headers: { "Content-Type": mimeType }
+        }).blob();
         return URL.createObjectURL(blob);
       }
 
@@ -177,8 +214,6 @@
         try {
           setupPlayablesCompatibility();
 
-          // Download and decompress all three build files in parallel. The
-          // Unity loader then receives ordinary WASM, JS and data blob URLs.
           loadingText.textContent = "Preparing game files…";
           const [dataUrl, frameworkUrl, codeUrl] = await Promise.all([
             fetchAndGunzip(config.dataUrl, "application/octet-stream"),
@@ -191,8 +226,9 @@
           config.codeUrl = codeUrl;
 
           loadingText.textContent = "Starting game…";
+
           const loader = document.createElement("script");
-          loader.src = new URL("Build/YTPlayables.loader.js", document.baseURI).href;
+          loader.src = BASE + "Build/YTPlayables.loader.js";
           loader.onerror = () => showError("Could not load the Unity loader: " + loader.src);
           loader.onload = async () => {
             try {
@@ -221,7 +257,6 @@
         }
       }
 
-    
       setupPlayablesCompatibility();
       startGame();
     })();
