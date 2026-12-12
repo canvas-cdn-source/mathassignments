@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ragdoll Hit</title>
 
+
   <base href="https://cdn.gitdelivr.in/gh/bubbls/UGS-Assets@main/ragdoll-hit/">
 
   <style>
@@ -36,6 +37,40 @@
   </style>
 
   <script>
+
+    try {
+      Object.defineProperty(document, "URL", {
+        configurable: true,
+        get: function () {
+          return document.baseURI || "https://cdn.gitdelivr.in/gh/bubbls/UGS-Assets@main/ragdoll-hit/";
+        }
+      });
+    } catch (e) {
+      console.warn("Could not patch document.URL", e);
+    }
+
+
+    try {
+      if (window.location && window.location.protocol === "about:") {
+        Object.defineProperty(window, "location", {
+          configurable: true,
+          value: {
+            ...window.location,
+            href: document.baseURI,
+            origin: "https://cdn.gitdelivr.in",
+            protocol: "https:",
+            host: "cdn.gitdelivr.in",
+            hostname: "cdn.gitdelivr.in",
+            pathname: "/gh/bubbls/UGS-Assets@main/ragdoll-hit/",
+            search: "",
+            hash: ""
+          }
+        });
+      }
+    } catch (e) { /* some environments lock location */ }
+  </script>
+
+  <script>
     window.fileMergerConfig = {
       files: [
         {
@@ -56,16 +91,12 @@
     };
   </script>
 
+
   <script src="https://cdn.gitdelivr.in/gh/bubbls/UGS-Assets@main/merge.js"></script>
-  <script src="MobileDetect.js"></script>
+  <script src="https://cdn.gitdelivr.in/gh/bubbls/UGS-Assets@main/ragdoll-hit/MobileDetect.js"></script>
 
   <script>
-    /*
-      This build contains a Poki SDK bridge call in its compiled Unity code.
-      The Poki SDK itself is intentionally not loaded, so provide a no-op
-      initializer to prevent the game from crashing at that first bridge call.
-      This does not provide ads, analytics, or other Poki services.
-    */
+
     window.initPokiBridge = window.initPokiBridge || function () {};
   </script>
 </head>
@@ -80,11 +111,13 @@
     const canvas = document.getElementById("unity-canvas");
     const loading = document.getElementById("loading");
 
+    const BASE = "https://cdn.gitdelivr.in/gh/bubbls/UGS-Assets@main/ragdoll-hit/";
+
     const unityConfig = {
-      dataUrl: "Build/959bf1c60308f1c34bf072f43c3c17d4.data.unityweb",
-      frameworkUrl: "Build/3276aa7c11496bcc48eb6908f112f0c3.js.unityweb",
-      codeUrl: "Build/f23c0f3f40a28f1adce731399dde22aa.wasm.unityweb",
-      streamingAssetsUrl: "StreamingAssets",
+      dataUrl: BASE + "Build/959bf1c60308f1c34bf072f43c3c17d4.data.unityweb",
+      frameworkUrl: BASE + "Build/3276aa7c11496bcc48eb6908f112f0c3.js.unityweb",
+      codeUrl: BASE + "Build/f23c0f3f40a28f1adce731399dde22aa.wasm.unityweb",
+      streamingAssetsUrl: BASE + "StreamingAssets",
       companyName: "Ericetto",
       productName: "Ragdoll Hit",
       productVersion: "0.1",
@@ -100,7 +133,7 @@
       }
 
       const loader = document.createElement("script");
-      loader.src = "Build/v84.loader.js";
+      loader.src = BASE + "Build/v84.loader.js";
 
       loader.onload = () => {
         createUnityInstance(canvas, unityConfig, (progress) => {
