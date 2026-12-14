@@ -1394,7 +1394,11 @@
     "url": "Drive Madupdated.html",
     "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/newdrivemadd.jpg"
   },
-  
+     {
+    "title": "Save the Pets",
+    "url": "savethepets.html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/savethepetslogo.jpg"
+  },
   {
     "title": "Trivia Crack",
     "url": "trivia-crack.html",
