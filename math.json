@@ -1409,10 +1409,14 @@
     "url": "peopleplayground.html",
     "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/peopleplayground.jpg"
   },
+           {
+    "title": "Amanda the Adventurer",
+    "url": "amandatheadventure.html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/amandaadv.jpg"
+  },
   {
     "title": "Trivia Crack",
     "url": "trivia-crack.html",
     "image": "https://ik.imagekit.io/4mathtutoringcdn/images%20-%202026-12-10T202056.771.jpg"
   }
 ]
-
