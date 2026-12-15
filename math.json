@@ -1399,9 +1399,15 @@
     "url": "savethepets.html",
     "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/savethepetslogo.jpg"
   },
+       {
+    "title": "Wave Rider",
+    "url": "waverider.html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/waverider.jpg"
+  },
   {
     "title": "Trivia Crack",
     "url": "trivia-crack.html",
     "image": "https://ik.imagekit.io/4mathtutoringcdn/images%20-%202026-12-10T202056.771.jpg"
   }
 ]
+
