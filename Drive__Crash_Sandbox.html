@@ -16,15 +16,16 @@
   </style>
 
   <script>
-
+    // Keep original CDN
     const BASE_CDN = 'https://cdn.jsdelivr.net/gh/4gamescontacting-alt/drivecrashsandbox@main/';
   </script>
 
-
+  <!-- Safety patch for postMessage (fixes the empty target origin error in about:srcdoc) -->
+  <script>
     (function () {
       const originalPostMessage = Window.prototype.postMessage;
       Window.prototype.postMessage = function (message, targetOrigin, transfer) {
-     
+        // Empty or null origin is illegal → replace with "*"
         if (!targetOrigin || targetOrigin === "" || targetOrigin === "null") {
           targetOrigin = "*";
         }
@@ -37,7 +38,7 @@
     })();
   </script>
 
-
+  <!-- YouTube Games API – may still warn, but should no longer crash -->
   <script src="https://www.youtube.com/game_api/v1"></script>
   <link rel="preconnect" href="https://bridge.playgama.com">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
@@ -126,7 +127,7 @@
       CANVAS.focus();
     });
 
-
+    // ===== Bridge loading =====
     let bridgeScript = null;
     let bridgeTimeout = null;
     let bridgeLoaded = false;
@@ -227,6 +228,8 @@
       document.body.appendChild(unityLoader);
     }
 
+    // Minimal safe stubs for the most commonly called helpers
+    // (the full set from the original can still be kept if needed)
     window.getPlatformId = () => bridge?.platform?.id || 'youtube';
     window.getPlatformLanguage = () => bridge?.platform?.language || 'en';
     window.getPlatformPayload = () => (typeof bridge?.platform?.payload === 'string' ? bridge.platform.payload : '');
