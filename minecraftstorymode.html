@@ -1,9 +1,4 @@
-<!--
-Minecraft: Story Mode downloaded from gn-math! at 12/15/2026
 
-https://gn-math.dev
-https://discord.gg/gn-math
--->
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -42,6 +37,37 @@ https://discord.gg/gn-math
       }
     });
   }
+
+  // Ensure URL resolution against location.href or document.baseURI never fails with TypeError: Invalid URL in about:srcdoc
+  try {
+    var baseHref = document.baseURI || "https://cdn.jsdelivr.net/gh/thirstygithub/mcsmw@76c4bf57bc51fbaa6728f0e93ec51797dda94731/";
+    var OrigURL = window.URL;
+    function SafeURL(url, base) {
+      if (base === undefined || base === null || base === "" || base === "about:srcdoc" || base === "null") {
+        base = baseHref;
+      } else if (typeof base === "string" && base.indexOf("about:") === 0) {
+        base = baseHref;
+      }
+      try {
+        return new OrigURL(url, base);
+      } catch (_) {
+        try {
+          return new OrigURL(String(url), baseHref);
+        } catch (__) {
+          return new OrigURL(baseHref);
+        }
+      }
+    }
+    SafeURL.prototype = OrigURL.prototype;
+    Object.getOwnPropertyNames(OrigURL).forEach(function(k){
+      if (!(k in SafeURL)) {
+        try {
+          Object.defineProperty(SafeURL, k, Object.getOwnPropertyDescriptor(OrigURL, k));
+        } catch (_) {}
+      }
+    });
+    window.URL = SafeURL;
+  } catch (_) {}
 })();
 </script>
 
@@ -673,10 +699,20 @@ https://discord.gg/gn-math
           },
           _patch() {
             globalThis.fetch = async (input, init) => {
-              const url =
+              let url =
                 typeof input === "string"
                   ? input
                   : (input && input.url) || String(input);
+              if (typeof url === "string" && url && !/^(?:https?:|data:|blob:|about:|javascript:|file:|#)/i.test(url)) {
+                try {
+                  url = new URL(url, document.baseURI || "https://cdn.jsdelivr.net/gh/thirstygithub/mcsmw@76c4bf57bc51fbaa6728f0e93ec51797dda94731/").href;
+                  if (typeof input === "string") {
+                    input = url;
+                  } else if (typeof Request !== "undefined" && input instanceof Request) {
+                    input = new Request(url, input);
+                  }
+                } catch (_) {}
+              }
               try {
                 await this.ready;
               } catch (error) {
