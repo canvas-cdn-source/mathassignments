@@ -1504,18 +1504,18 @@
     "url": "Drive__Crash_Sandbox.html",
     "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/driveandcrashsandbox.png"
   },
-    {
+  {
     "title": "Doki Doki Literature Club Plus",
     "url": "dokidokiplus.html",
     "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/dokidokiplus.jpg"
   },
-     {
+  {
     "title": "Gilla",
     "url": "gillaport.html",
     "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/gilla.jpg",
     "added": "2026-12-25"
   },
-     {
+  {
     "title": "Granny Forsaken",
     "url": "grannyforsakenport.html",
     "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/grannyforsaken.jpg",
@@ -1533,8 +1533,8 @@
     "added": "2026-12-26"
   },
   {
-    "title": "Friday Night Funkin’ Wednesday's Infidelity",
-    "url": "Friday Night Funkin’ Wednesday's Infidelity (1).html",
+    "title": "Friday Night Funkin\u2019 Wednesday's Infidelity",
+    "url": "Friday Night Funkin\u2019 Wednesday's Infidelity (1).html",
     "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/wednesdaysinfidenelity.png",
     "added": "2026-12-26"
   },
@@ -1591,5 +1591,17 @@
     "url": "Plinko - fixed.html",
     "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/plinko.jpg",
     "added": "2026-12-26"
+  },
+  {
+    "title": "Pixel Gun 3D",
+    "url": "pixelgun3d.html",
+    "image": "pixxelgun3d.jpg",
+    "added": "2026-12-27"
+  },
+  {
+    "title": "Hurricane Outbreak",
+    "url": "Hurricane Outbreak.html",
+    "image": "hurricaneoutbreak.jpg",
+    "added": "2026-12-27"
   }
 ]
