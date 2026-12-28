@@ -1595,13 +1595,13 @@
   {
     "title": "Pixel Gun 3D",
     "url": "pixelgun3d.html",
-    "image": "pixxelgun3d.jpg",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/pixxelgun3d.jpg",
     "added": "2026-12-27"
   },
   {
     "title": "Hurricane Outbreak",
     "url": "Hurricane Outbreak.html",
-    "image": "hurricaneoutbreak.jpg",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/hurricaneoutbreak.jpg",
     "added": "2026-12-27"
   }
 ]
