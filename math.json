@@ -1639,5 +1639,11 @@
     "url": "Flappy Plane.html",
     "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/flappyplane.jpg",
     "added": "2026-12-31"
+  },
+  {
+    "title": "Subnautica",
+    "url": "subnautica.html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/subnautica.jpg",
+    "added": "2026-12-31"
   }
 ]
