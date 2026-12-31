@@ -1633,5 +1633,11 @@
     "url": "cupheadd.html",
     "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/cuphead.jpg",
     "added": "2026-12-31"
+  },
+  {
+    "title": "Flappy Plane",
+    "url": "Flappy Plane.html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/flappyplane.jpg",
+    "added": "2026-12-31"
   }
 ]
